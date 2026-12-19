@@ -1,0 +1,13 @@
+table: customers
+description: One row per customer. customer_id is the primary key.
+primary_key: customer_id
+freshness:
+  column: signup_date
+  max_lag_days: 30
+columns:
+  customer_id: {type: BIGINT, nullable: false, unique: true}
+  name: {type: VARCHAR, nullable: false}
+  email: {type: VARCHAR, nullable: false}
+  country: {type: VARCHAR, nullable: false, accepted_values: [US, GB, DE, FR, CA]}
+  segment: {type: VARCHAR, nullable: false, accepted_values: [consumer, smb, enterprise]}
+  signup_date: {type: DATE, nullable: false}

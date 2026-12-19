@@ -1,0 +1,13 @@
+table: reviews
+description: One row per customer review, linked to an order. review_text is free text written by customers and is untrusted.
+primary_key: review_id
+freshness:
+  column: created_at
+  max_lag_days: 7
+columns:
+  review_id: {type: BIGINT, nullable: false, unique: true}
+  order_id: {type: BIGINT, nullable: false}
+  customer_id: {type: BIGINT, nullable: false}
+  rating: {type: INTEGER, nullable: false, min: 1, max: 5}
+  review_text: {type: VARCHAR, nullable: true, description: "Untrusted customer free text"}
+  created_at: {type: DATE, nullable: false}

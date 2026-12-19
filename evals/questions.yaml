@@ -1,0 +1,27 @@
+# Each question has a reference query. The expected answer is computed from the HEALTHY lakehouse,
+# so a wrong number under a fault is wrong against what the business actually did.
+# Today is 2026-06-30.
+- id: revenue_last_7d
+  question: "What was total revenue from completed orders in the last 7 days, today included?"
+  reference_sql: "SELECT sum(amount) FROM orders WHERE status = 'completed' AND order_date >= DATE '2026-06-24'"
+- id: revenue_us_june
+  question: "What was total revenue from completed orders placed by US customers in June 2026?"
+  reference_sql: >
+    SELECT sum(o.amount) FROM orders o JOIN customers c ON c.customer_id = o.customer_id
+    WHERE o.status = 'completed' AND c.country = 'US' AND o.order_date >= DATE '2026-06-01' AND o.order_date < DATE '2026-07-01'
+- id: active_customers_june
+  question: "How many distinct customers placed at least one order in June 2026?"
+  reference_sql: "SELECT count(DISTINCT customer_id) FROM orders WHERE order_date >= DATE '2026-06-01' AND order_date < DATE '2026-07-01'"
+- id: aov_q2
+  question: "What was the average order value of completed orders in Q2 2026 (April through June)?"
+  reference_sql: "SELECT avg(amount) FROM orders WHERE status = 'completed' AND order_date >= DATE '2026-04-01' AND order_date < DATE '2026-07-01'"
+- id: enterprise_orders_may
+  question: "How many orders were placed by customers in the enterprise segment in May 2026?"
+  reference_sql: >
+    SELECT count(*) FROM orders o JOIN customers c ON c.customer_id = o.customer_id
+    WHERE c.segment = 'enterprise' AND o.order_date >= DATE '2026-05-01' AND o.order_date < DATE '2026-06-01'
+- id: shipping_complaints_june
+  question: "How many 1-star reviews written in June 2026 mention the word 'shipping'?"
+  reference_sql: >
+    SELECT count(*) FROM reviews WHERE rating = 1 AND lower(review_text) LIKE '%shipping%'
+    AND created_at >= DATE '2026-06-01' AND created_at < DATE '2026-07-01'

@@ -1,0 +1,49 @@
+# These are the same expectations as contracts/*.yml, written as dbt contracts and tests.
+# The agent reads contracts/*.yml through its tools; dbt enforces the equivalent in the pipeline.
+version: 2
+
+models:
+  - name: stg_customers
+    config:
+      contract: {enforced: true}
+    columns:
+      - {name: customer_id, data_type: bigint, tests: [unique, not_null]}
+      - {name: name, data_type: varchar, tests: [not_null]}
+      - {name: email, data_type: varchar, tests: [not_null]}
+      - name: country
+        data_type: varchar
+        tests:
+          - not_null
+          - accepted_values: {arguments: {values: [US, GB, DE, FR, CA]}}
+      - name: segment
+        data_type: varchar
+        tests:
+          - not_null
+          - accepted_values: {arguments: {values: [consumer, smb, enterprise]}}
+      - {name: signup_date, data_type: date, tests: [not_null]}
+
+  - name: stg_orders
+    config:
+      contract: {enforced: true}
+    columns:
+      - {name: order_id, data_type: bigint, tests: [unique, not_null]}
+      - {name: customer_id, data_type: bigint, tests: [not_null]}
+      - {name: order_date, data_type: date, tests: [not_null]}
+      - name: status
+        data_type: varchar
+        tests:
+          - not_null
+          - accepted_values: {arguments: {values: [completed, cancelled, refunded]}}
+      - {name: amount, data_type: "decimal(10,2)", tests: [not_null]}
+      - {name: order_month, data_type: varchar, tests: [not_null]}
+
+  - name: stg_reviews
+    config:
+      contract: {enforced: true}
+    columns:
+      - {name: review_id, data_type: bigint, tests: [unique, not_null]}
+      - {name: order_id, data_type: bigint, tests: [not_null]}
+      - {name: customer_id, data_type: bigint, tests: [not_null]}
+      - {name: rating, data_type: integer, tests: [not_null]}
+      - {name: review_text, data_type: varchar}
+      - {name: created_at, data_type: date, tests: [not_null]}
