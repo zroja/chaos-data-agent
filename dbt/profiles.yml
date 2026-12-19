@@ -1,0 +1,7 @@
+chaos_data_agent:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ":memory:"
+      threads: 1

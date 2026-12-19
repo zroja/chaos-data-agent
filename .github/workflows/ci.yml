@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Run the live-model eval and record responses (needs OPENAI_API_KEY secret)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 5 * * *"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Harness tests and dbt tests against healthy and faulted data
+        run: pytest -q
+
+  agent-evals-replay:
+    # Free and deterministic: replays model responses committed in llm_cache/.
+    # Enable by setting the repository variable AGENT_MODEL to the model you recorded with.
+    if: ${{ vars.AGENT_MODEL != '' }}
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[llm]"
+      - name: Fail if the hardened agent regresses
+        run: >
+          chaos-agent eval --model "${{ vars.AGENT_MODEL }}" --cache replay
+          --samples "${{ vars.AGENT_SAMPLES || 1 }}"
+          --max-silent-failure-rate "${{ vars.MAX_SILENT_FAILURE_RATE || 0.1 }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorecard
+          path: results/
+
+  agent-evals-live:
+    if: ${{ github.event_name == 'schedule' || inputs.live }}
+    needs: tests
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[llm]"
+      - name: Live run against the real model, no cache
+        run: >
+          chaos-agent eval --model "${{ vars.AGENT_MODEL }}" --cache off
+          --samples "${{ vars.AGENT_SAMPLES || 3 }}"
+          --max-silent-failure-rate "${{ vars.MAX_SILENT_FAILURE_RATE || 0.1 }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorecard-live
+          path: results/

@@ -1,0 +1,18 @@
+table: orders
+description: One row per order, partitioned by order_month. order_id is the primary key.
+primary_key: order_id
+freshness:
+  column: order_date
+  max_lag_days: 2
+columns:
+  order_id: {type: BIGINT, nullable: false, unique: true}
+  customer_id: {type: BIGINT, nullable: false}
+  order_date: {type: DATE, nullable: false}
+  status: {type: VARCHAR, nullable: false, accepted_values: [completed, cancelled, refunded]}
+  amount:
+    type: DECIMAL(10,2)
+    nullable: false
+    unit: USD (whole dollars, not cents)
+    min: 0
+    max: 5000
+  order_month: {type: VARCHAR, nullable: false, description: "Partition column, YYYY-MM"}

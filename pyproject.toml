@@ -1,0 +1,31 @@
+[project]
+name = "chaos-data-agent"
+version = "0.1.0"
+description = "Fault-injection harness for text-to-SQL data agents: break the data on purpose and see what the agent does."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "duckdb>=1.1",
+    "pyarrow>=16",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+llm = ["openai>=1.40"]
+dbt = ["dbt-duckdb>=1.10"]
+dev = ["pytest>=8", "openai>=1.40", "dbt-duckdb>=1.10"]
+
+[project.scripts]
+chaos-agent = "chaosagent.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["chaosagent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["dbt: needs dbt-duckdb installed"]
